@@ -66,7 +66,7 @@ function ClubView:draw()
 
     love.graphics.setFont(self.labelFont)
     love.graphics.setColor(c.text[1], c.text[2], c.text[3], 0.5)
-    love.graphics.print(self.clubName, self.x + 10, self.y + 5)
+    love.graphics.print("Зал ПК", self.x + 10, self.y + 5)
 
     for _, w in ipairs(self.widgets) do w:draw() end
 end

@@ -58,20 +58,31 @@ function HUD:draw()
 
     love.graphics.setFont(self.font)
     local ty = self.y + (self.h - self.font:getHeight()) / 2
+    local px = self.x + 15
+
+    if #self.clubName > 0 then
+        love.graphics.setColor(c.text_bright)
+        local cn = #self.clubName > 25 and (self.clubName:sub(1, 22) .. "...") or self.clubName
+        love.graphics.print(cn .. "  |  ", px, ty)
+        px = px + self.font:getWidth(cn .. "  |  ")
+    end
 
     love.graphics.setColor(c.text_bright)
-    local clubStr = (#self.clubName > 0 and (self.clubName .. "  |  ") or "")
-    love.graphics.print(clubStr .. "День " .. self.day, self.x + 15, ty)
+    local dayStr = "День " .. self.day
+    love.graphics.print(dayStr, px, ty)
+    px = px + self.font:getWidth(dayStr) + 20
 
     love.graphics.setColor(c.accent)
-    love.graphics.print(self.time, self.x + 110, ty)
+    love.graphics.print(self.time, px, ty)
+    px = px + self.font:getWidth(self.time) + 20
 
     love.graphics.setColor(c.text_warning)
-    love.graphics.print("$" .. self.money, self.x + 210, ty)
+    love.graphics.print("$" .. self.money, px, ty)
+    px = px + self.font:getWidth("$" .. self.money) + 20
 
     local repColor = self.reputation > 30 and c.text_system or c.text_alert
     love.graphics.setColor(repColor)
-    love.graphics.print("Rep: " .. self.reputation, self.x + 330, ty)
+    love.graphics.print("Rep: " .. self.reputation, px, ty)
 
     love.graphics.setFont(self.btnFont)
     for _, btn in ipairs(self.buttons) do
