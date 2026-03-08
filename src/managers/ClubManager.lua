@@ -17,13 +17,15 @@ function ClubManager:getPC(id)
     return self.pcs[id]
 end
 
-function ClubManager:addClient(pcId)
+function ClubManager:addClient(pcId, clientType)
     local pc = self.pcs[pcId]
     if not pc or pc.status ~= PC.STATUS.IDLE then return false end
-    local client = Client(pcId)
+    local vipBoost = self._vipBoost or 0
+    local ct = clientType or Client.pickRandomType(vipBoost)
+    local client = Client(pcId, ct)
     self.clients[pcId] = client
     pc:assignClient(client)
-    return true
+    return true, client
 end
 
 function ClubManager:removeClient(pcId)
@@ -44,6 +46,16 @@ function ClubManager:getOccupiedCount()
     return n
 end
 
+function ClubManager:getIncomeMultiplierSum()
+    local sum = 0
+    for _, pc in ipairs(self.pcs) do
+        if pc.client then
+            sum = sum + (pc.client.incomeMultiplier or 1)
+        end
+    end
+    return sum
+end
+
 function ClubManager:getFreePCs()
     local free = {}
     for _, pc in ipairs(self.pcs) do
@@ -52,6 +64,13 @@ function ClubManager:getFreePCs()
         end
     end
     return free
+end
+
+function ClubManager:addPCs(count)
+    local startId = #self.pcs + 1
+    for i = startId, startId + count - 1 do
+        self.pcs[i] = PC(i)
+    end
 end
 
 return ClubManager

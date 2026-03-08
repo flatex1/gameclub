@@ -43,7 +43,7 @@ function GameOverState:draw()
     -- reason
     love.graphics.setFont(self.textFont)
     love.graphics.setColor(c.text[1], c.text[2], c.text[3], a)
-    local reason = "Ваша репутация упала до нуля. Клуб закрыт."
+    local reason, tip = self:_getReasonText()
     love.graphics.print(reason,
         (W - self.textFont:getWidth(reason)) / 2, 210)
 
@@ -81,10 +81,32 @@ function GameOverState:draw()
     -- tip
     love.graphics.setFont(self.smallFont)
     love.graphics.setColor(c.text[1], c.text[2], c.text[3], a * 0.4)
-    love.graphics.print("Совет: решайте задачи вовремя и покупайте апгрейды",
-        (W - self.smallFont:getWidth(
-            "Совет: решайте задачи вовремя и покупайте апгрейды")) / 2,
+    love.graphics.print(tip,
+        (W - self.smallFont:getWidth(tip)) / 2,
         H - 50)
+end
+
+function GameOverState:_getReasonText()
+    local reasons = {
+        reputation   = {
+            text = "Ваша репутация упала до нуля. Клиенты больше не приходят.",
+            tip  = "Совет: решайте задачи вовремя, покупайте апгрейды «Реклама»",
+        },
+        bankruptcy   = {
+            text = "Банкротство! Денег не хватило на аренду и коммунальные.",
+            tip  = "Совет: копите на начало дня (расходы ~50$ + 10$ за ПК)",
+        },
+        all_pcs_down = {
+            text = "Все ПК вышли из строя. Работать нечем.",
+            tip  = "Совет: не допускайте каскадных сбоев, покупайте ИБП",
+        },
+        fails        = {
+            text = "5 провалов подряд за день. Репутация разрушена.",
+            tip  = "Совет: не откладывайте задачи, пользуйтесь help",
+        },
+    }
+    local r = reasons[self.reason] or reasons.reputation
+    return r.text, r.tip
 end
 
 function GameOverState:mousemoved(x, y)

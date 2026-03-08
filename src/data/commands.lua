@@ -27,7 +27,10 @@ local function registerCommands(registry)
                         .. " NET:" .. pc.specs.net,
                 }
                 if pc.client then
-                    table.insert(lines, "Клиент: " .. pc.client.name)
+                    table.insert(lines, "Клиент: " .. pc.client.name
+                        .. " (" .. pc.client.typeLabel .. ")")
+                    table.insert(lines, "Терпение: " .. math.floor(pc.client.patience)
+                        .. "/" .. pc.client.maxPatience)
                 end
                 if #pc.problems > 0 then
                     table.insert(lines, "Проблемы: "
@@ -40,7 +43,9 @@ local function registerCommands(registry)
             for _, pc in ipairs(ctx.clubManager.pcs) do
                 local s = pc:getStatusText()
                 local extra = ""
-                if pc.client then extra = " (" .. pc.client.name .. ")" end
+                if pc.client then
+                    extra = " (" .. pc.client.typeLabel .. ": " .. pc.client.name .. ")"
+                end
                 if #pc.problems > 0 then extra = extra .. " [!]" end
                 table.insert(lines, "PC" .. pc.id .. ": " .. s .. extra)
             end
@@ -194,6 +199,155 @@ local function registerCommands(registry)
         execute = function(args, ctx)
             ctx.terminal:clearLog()
             return true, nil
+        end,
+    })
+
+    -- === NEW COMMANDS ===
+
+    registry:register("cooldown", {
+        help = "cooldown pc<N> — Охладить перегретый ПК",
+        execute = function(args, ctx)
+            if not args.pcId then
+                return false, "Укажите номер ПК: cooldown pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            if not pc:hasProblem("overheat") then
+                return false, "PC" .. pc.id .. " не перегрет"
+            end
+            pc:removeProblem("overheat")
+            ctx.taskManager:checkCommand("cooldown", args)
+            return true, "PC" .. pc.id .. " охлаждён. Температура в норме."
+        end,
+    })
+
+    registry:register("restore", {
+        help = "restore pc<N> — Восстановить систему после BSOD",
+        execute = function(args, ctx)
+            if not args.pcId then
+                return false, "Укажите номер ПК: restore pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            pc:removeProblem("bsod")
+            pc:reboot()
+            ctx.taskManager:checkCommand("restore", args)
+            return true, "PC" .. pc.id .. ": система восстановлена"
+        end,
+    })
+
+    registry:register("update", {
+        help = "update pc<N> — Обновить систему",
+        execute = function(args, ctx)
+            if not args.pcId then
+                return false, "Укажите номер ПК: update pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            pc:removeProblem("needs_update")
+            ctx.taskManager:checkCommand("update", args)
+            return true, "PC" .. pc.id .. ": система обновлена"
+        end,
+    })
+
+    registry:register("replace", {
+        help = "replace pc<N> — Заменить периферию",
+        execute = function(args, ctx)
+            if not args.pcId then
+                return false, "Укажите номер ПК: replace pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            pc:removeProblem("peripheral_broken")
+            ctx.taskManager:checkCommand("replace", args)
+            return true, "PC" .. pc.id .. ": мышь и клавиатура заменены"
+        end,
+    })
+
+    registry:register("poweron", {
+        help = "poweron pc<N> — Включить ПК после сбоя питания",
+        execute = function(args, ctx)
+            if not args.pcId then
+                return false, "Укажите номер ПК: poweron pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            pc:removeProblem("power_off")
+            if #pc.problems == 0 then
+                pc.status = pc.client and "occupied" or "idle"
+            end
+            ctx.taskManager:checkCommand("poweron", args)
+            return true, "PC" .. pc.id .. " включён"
+        end,
+    })
+
+    registry:register("firewall", {
+        help = "firewall block — Заблокировать атаку",
+        execute = function(args, ctx)
+            if args.target ~= "block" and args[1] ~= "block" then
+                return false, "Использование: firewall block"
+            end
+            ctx.taskManager:checkCommand("firewall", {target = "block"})
+            return true, "Файрвол: атака заблокирована"
+        end,
+    })
+
+    registry:register("backup", {
+        help = "backup restore pc<N> — Восстановить данные из бэкапа",
+        execute = function(args, ctx)
+            if (args.target ~= "restore" and args[1] ~= "restore") then
+                return false, "Использование: backup restore pc<N>"
+            end
+            if not args.pcId then
+                return false, "Укажите номер ПК: backup restore pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            pc:removeProblem("data_loss")
+            ctx.taskManager:checkCommand("backup", args)
+            return true, "PC" .. pc.id .. ": данные восстановлены из бэкапа"
+        end,
+    })
+
+    registry:register("warn", {
+        help = "warn pc<N> — Предупредить клиента",
+        execute = function(args, ctx)
+            if not args.pcId then
+                return false, "Укажите номер ПК: warn pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            pc:removeProblem("fight")
+            ctx.taskManager:checkCommand("warn", args)
+            return true, "Конфликт у PC" .. pc.id .. " урегулирован"
+        end,
+    })
+
+    registry:register("clean_hw", {
+        help = "clean_hw pc<N> — Очистить оборудование",
+        execute = function(args, ctx)
+            if not args.pcId then
+                return false, "Укажите номер ПК: clean_hw pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            pc:removeProblem("food_spill")
+            ctx.taskManager:checkCommand("clean_hw", args)
+            return true, "PC" .. pc.id .. ": оборудование очищено"
+        end,
+    })
+
+    registry:register("optimize", {
+        help = "optimize pc<N> — Оптимизировать соединение",
+        execute = function(args, ctx)
+            if not args.pcId then
+                return false, "Укажите номер ПК: optimize pc<N>"
+            end
+            local pc = ctx.clubManager:getPC(args.pcId)
+            if not pc then return false, "PC" .. args.pcId .. " не найден" end
+            pc:removeProblem("slow_net")
+            ctx.taskManager:checkCommand("optimize", args)
+            return true, "PC" .. pc.id .. ": соединение оптимизировано"
         end,
     })
 end

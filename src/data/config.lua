@@ -44,6 +44,8 @@ return {
         starting_reputation = 50,
         max_reputation      = 100,
         base_pc_income      = 10,
+        daily_expenses_base = 50,
+        daily_expenses_per_pc = 10,
     },
 
     difficulty = {

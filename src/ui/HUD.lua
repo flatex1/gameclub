@@ -9,12 +9,27 @@ function HUD:init(x, y, w, h)
     self.y = y
     self.w = w
     self.h = h
-    self.font = fonts.get(16)
+    self.font = fonts.get(14)
+    self.btnFont = fonts.get(12)
 
     self.day = 1
     self.time = "09:00"
     self.money = 0
     self.reputation = 50
+
+    self.onSave = nil
+    self.onShop = nil
+    self.hoveredBtn = nil
+    self.shopOpen = false
+    self.saveFlash = 0
+
+    local bw, bh = 80, 26
+    local gap = 8
+    local by = y + (h - bh) / 2
+    self.buttons = {
+        {id = "save", text = "F5 Сохр.", x = w - bw * 2 - gap * 2, y = by, w = bw, h = bh},
+        {id = "shop", text = "Tab Маг.", x = w - bw - gap,          y = by, w = bw, h = bh},
+    }
 end
 
 function HUD:setData(data)
@@ -22,6 +37,12 @@ function HUD:setData(data)
     self.time       = data.time       or self.time
     self.money      = data.money      or self.money
     self.reputation = data.reputation or self.reputation
+end
+
+function HUD:update(dt)
+    if self.saveFlash > 0 then
+        self.saveFlash = self.saveFlash - dt
+    end
 end
 
 function HUD:draw()
@@ -35,20 +56,76 @@ function HUD:draw()
 
     love.graphics.setFont(self.font)
     local ty = self.y + (self.h - self.font:getHeight()) / 2
-    local sec = self.w / 4
 
     love.graphics.setColor(c.text_bright)
-    love.graphics.print("День " .. self.day, self.x + 20, ty)
+    love.graphics.print("День " .. self.day, self.x + 15, ty)
 
     love.graphics.setColor(c.accent)
-    love.graphics.print(self.time, self.x + sec + 20, ty)
+    love.graphics.print(self.time, self.x + 110, ty)
 
     love.graphics.setColor(c.text_warning)
-    love.graphics.print("$" .. self.money, self.x + sec * 2 + 20, ty)
+    love.graphics.print("$" .. self.money, self.x + 210, ty)
 
     local repColor = self.reputation > 30 and c.text_system or c.text_alert
     love.graphics.setColor(repColor)
-    love.graphics.print("Rep: " .. self.reputation, self.x + sec * 3 + 20, ty)
+    love.graphics.print("Rep: " .. self.reputation, self.x + 330, ty)
+
+    love.graphics.setFont(self.btnFont)
+    for _, btn in ipairs(self.buttons) do
+        local hovered = self.hoveredBtn == btn.id
+        local active = btn.id == "shop" and self.shopOpen
+        local flashing = btn.id == "save" and self.saveFlash > 0
+
+        if flashing then
+            love.graphics.setColor(c.text_system[1], c.text_system[2], c.text_system[3], 0.4)
+        elseif active then
+            love.graphics.setColor(c.accent[1], c.accent[2], c.accent[3], 0.3)
+        elseif hovered then
+            love.graphics.setColor(c.button_hover)
+        else
+            love.graphics.setColor(c.button)
+        end
+        love.graphics.rectangle("fill", btn.x, btn.y, btn.w, btn.h, 4, 4)
+
+        love.graphics.setColor(c.panel_border)
+        love.graphics.rectangle("line", btn.x, btn.y, btn.w, btn.h, 4, 4)
+
+        local txtColor = flashing and c.text_system or (hovered and c.accent or c.text)
+        love.graphics.setColor(txtColor)
+        local tw = self.btnFont:getWidth(btn.text)
+        love.graphics.print(btn.text,
+            btn.x + (btn.w - tw) / 2,
+            btn.y + (btn.h - self.btnFont:getHeight()) / 2)
+    end
+end
+
+function HUD:mousemoved(x, y)
+    self.hoveredBtn = nil
+    for _, btn in ipairs(self.buttons) do
+        if x >= btn.x and x <= btn.x + btn.w
+           and y >= btn.y and y <= btn.y + btn.h then
+            self.hoveredBtn = btn.id
+            break
+        end
+    end
+end
+
+function HUD:mousepressed(x, y, button)
+    if button ~= 1 then return end
+    for _, btn in ipairs(self.buttons) do
+        if x >= btn.x and x <= btn.x + btn.w
+           and y >= btn.y and y <= btn.y + btn.h then
+            if btn.id == "save" and self.onSave then
+                self.onSave()
+            elseif btn.id == "shop" and self.onShop then
+                self.onShop()
+            end
+        end
+    end
+end
+
+function HUD:flashSave()
+    self.saveFlash = 1.5
 end
 
 return HUD

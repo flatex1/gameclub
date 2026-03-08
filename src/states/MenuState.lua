@@ -388,11 +388,11 @@ function MenuState:mousepressed(x, y, button)
                 local data = self.saveManager:loadFromSlot(save.id)
                 if data then
                     self.game:changeState("play", {
-                        slotId         = save.id,
-                        day            = data.day or save.day,
-                        savedMoney     = data.money,
+                        slotId          = save.id,
+                        day             = data.day or save.day,
+                        savedMoney      = data.money,
                         savedReputation = data.reputation,
-                        savedUpgrades  = data.upgrades,
+                        savedUpgrades   = data.upgrades,
                     })
                 else
                     self.game:changeState("play", {

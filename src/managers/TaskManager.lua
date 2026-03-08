@@ -12,6 +12,7 @@ function TaskManager:init(clubManager)
     self.spawnTimer = 0
     self.spawnInterval = Config.difficulty.base_task_interval
     self.day = 1
+    self.context = nil
     self.taskTemplates = require("src.data.tasks")
 end
 
@@ -42,6 +43,8 @@ function TaskManager:spawnTask()
 
     local tmpl = templates[math.random(#templates)]
 
+    if self:shouldBlockTask(tmpl) then return end
+
     local targetPC = nil
     if tmpl.needsPC then
         local valid = {}
@@ -64,13 +67,18 @@ function TaskManager:spawnTask()
         d.timer_multiplier ^ (self.day - 1)
     )
 
+    local bonusTimer = 0
+    if self.context and self.context.bonusTimer then
+        bonusTimer = self.context.bonusTimer
+    end
+
     local task = Task({
         id               = self.taskIdCounter,
         type             = tmpl.type,
         targetPC         = targetPC and targetPC.id or nil,
         description      = tmpl.buildDescription(targetPC),
         requiredCommands = tmpl.buildCommands(targetPC),
-        timer            = d.base_task_timer * timerMult,
+        timer            = d.base_task_timer * timerMult + bonusTimer,
         reward           = tmpl.reward,
         reputationPenalty = tmpl.reputationPenalty or 10,
         cascadeType      = tmpl.cascadeType,
@@ -82,6 +90,31 @@ function TaskManager:spawnTask()
     if targetPC and tmpl.problemType then
         targetPC:addProblem(tmpl.problemType)
     end
+end
+
+function TaskManager:shouldBlockTask(tmpl)
+    if not self.context then return false end
+    local t = tmpl.type
+    if t == "overheating" and self.context.hasConditioner and math.random() < 0.7 then
+        return true
+    end
+    if t == "power_outage" and self.context.hasUPS and math.random() < 0.8 then
+        return true
+    end
+    if (t == "virus" or t == "ddos_attack") and self.context.hasFirewall and math.random() < 0.5 then
+        return true
+    end
+    if (t == "virus" or t == "ddos_attack") and self.context.virusChanceReduce and math.random() < self.context.virusChanceReduce then
+        return true
+    end
+    if (t == "hardware" or t == "overheating" or t == "power_outage" or t == "peripheral_broken")
+       and self.context.hardwareChanceReduce and math.random() < self.context.hardwareChanceReduce then
+        return true
+    end
+    if t == "data_loss" and self.context.hasBackupServer and math.random() < 0.7 then
+        return true
+    end
+    return false
 end
 
 function TaskManager:getAvailableTemplates()
@@ -136,6 +169,16 @@ function TaskManager:handleCascade(failedTask)
             local pc = self.clubManager:getPC(adjId)
             if pc and pc.status ~= "offline" and not pc:hasProblem("virus") then
                 pc:addProblem("virus")
+            end
+        end
+    end
+    if failedTask.cascadeType == "power_cascade" and failedTask.targetPC then
+        local tid = failedTask.targetPC
+        for _, adjId in ipairs({tid - 1, tid + 1}) do
+            local pc = self.clubManager:getPC(adjId)
+            if pc and pc.status ~= "offline" and not pc:hasProblem("power_off") then
+                pc:addProblem("power_off")
+                pc.status = "offline"
             end
         end
     end

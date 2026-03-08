@@ -64,6 +64,34 @@ function UpgradeManager:applySynergy(key, context)
             name = "Бизнес-класс",
             desc = "Доход с ПК +50%",
         })
+    elseif key == "auto_scan+firewall_upgrade" then
+        context.virusChanceReduce = (context.virusChanceReduce or 0) + 0.66
+        context.synergyMessages = context.synergyMessages or {}
+        table.insert(context.synergyMessages, {
+            name = "Кибер-щит",
+            desc = "Вирусы появляются в 3 раза реже",
+        })
+    elseif key == "hire_helper+security_guard" then
+        context.fullStaff = true
+        context.synergyMessages = context.synergyMessages or {}
+        table.insert(context.synergyMessages, {
+            name = "Полный штат",
+            desc = "Задачи с клиентами решаются автоматически",
+        })
+    elseif key == "conditioner+ups_battery" then
+        context.hardwareChanceReduce = (context.hardwareChanceReduce or 0) + 0.5
+        context.synergyMessages = context.synergyMessages or {}
+        table.insert(context.synergyMessages, {
+            name = "Инфраструктура",
+            desc = "Hardware-задачи появляются в 2 раза реже",
+        })
+    elseif key == "bonus_income+vending_machine" then
+        context.businessEmpireBonus = (context.businessEmpireBonus or 0) + 3
+        context.synergyMessages = context.synergyMessages or {}
+        table.insert(context.synergyMessages, {
+            name = "Бизнес-империя",
+            desc = "+$3 к доходу с каждого ПК",
+        })
     end
 end
 
