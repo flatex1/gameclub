@@ -393,12 +393,14 @@ function MenuState:mousepressed(x, y, button)
                         savedMoney      = data.money,
                         savedReputation = data.reputation,
                         savedUpgrades   = data.upgrades,
+                        clubName        = save.name,
                     })
                 else
                     self.game:changeState("play", {
-                        slotId  = save.id,
-                        day     = save.day or 1,
-                        newGame = true,
+                        slotId   = save.id,
+                        day      = save.day or 1,
+                        newGame  = true,
+                        clubName = save.name,
                     })
                 end
             end
@@ -485,9 +487,10 @@ function MenuState:_startNewGame()
 
     local slotId = self.saveManager:createSave(name)
     self.game:changeState("play", {
-        slotId  = slotId,
-        day     = 1,
-        newGame = true,
+        slotId   = slotId,
+        day      = 1,
+        newGame  = true,
+        clubName = name,
     })
 end
 

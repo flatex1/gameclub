@@ -16,6 +16,7 @@ function HUD:init(x, y, w, h)
     self.time = "09:00"
     self.money = 0
     self.reputation = 50
+    self.clubName = ""
 
     self.onSave = nil
     self.onShop = nil
@@ -37,6 +38,7 @@ function HUD:setData(data)
     self.time       = data.time       or self.time
     self.money      = data.money      or self.money
     self.reputation = data.reputation or self.reputation
+    self.clubName   = data.clubName   or self.clubName
 end
 
 function HUD:update(dt)
@@ -58,7 +60,8 @@ function HUD:draw()
     local ty = self.y + (self.h - self.font:getHeight()) / 2
 
     love.graphics.setColor(c.text_bright)
-    love.graphics.print("День " .. self.day, self.x + 15, ty)
+    local clubStr = (#self.clubName > 0 and (self.clubName .. "  |  ") or "")
+    love.graphics.print(clubStr .. "День " .. self.day, self.x + 15, ty)
 
     love.graphics.setColor(c.accent)
     love.graphics.print(self.time, self.x + 110, ty)

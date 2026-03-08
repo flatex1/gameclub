@@ -4,14 +4,26 @@ local fonts = require("src.ui.fonts")
 
 local PCWidget = Object:extend("PCWidget")
 
-function PCWidget:init(x, y, w, h, pc)
+function PCWidget:init(x, y, w, h, pc, taskManager)
     self.x = x
     self.y = y
     self.w = w
     self.h = h
     self.pc = pc
+    self.taskManager = taskManager
     self.font = fonts.get(12)
+    self.smallFont = fonts.get(10)
     self.pulse = 0
+end
+
+function PCWidget:getTaskForPC()
+    if not self.taskManager or not self.taskManager.activeTasks then return nil end
+    for _, task in ipairs(self.taskManager.activeTasks) do
+        if task.targetPC == self.pc.id and not task.completed and not task.failed then
+            return task
+        end
+    end
+    return nil
 end
 
 function PCWidget:update(dt)
@@ -65,6 +77,18 @@ function PCWidget:draw()
     local lw = self.font:getWidth(label)
     love.graphics.setColor(1, 1, 1)
     love.graphics.print(label, self.x + (self.w - lw) / 2, self.y + self.h - 18)
+
+    -- task status
+    local task = self:getTaskForPC()
+    if task then
+        love.graphics.setFont(self.smallFont)
+        local c = Config.colors
+        local taskStr = task.type .. " " .. math.ceil(task.timer) .. "s"
+        local tw = self.smallFont:getWidth(taskStr)
+        local tc = task:getTimerPercent() > 0.3 and c.text_warning or c.text_alert
+        love.graphics.setColor(tc)
+        love.graphics.print(taskStr, self.x + (self.w - tw) / 2, self.y + self.h - 6)
+    end
 end
 
 return PCWidget

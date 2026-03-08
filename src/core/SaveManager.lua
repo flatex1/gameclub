@@ -77,6 +77,17 @@ function SaveManager:hasSaves()
     return index and #index > 0
 end
 
+function SaveManager:getSlotName(slotId)
+    local index = self:_loadIndex()
+    if not index then return "ПК-клуб" end
+    for _, meta in ipairs(index) do
+        if meta.id == slotId then
+            return meta.name or "ПК-клуб"
+        end
+    end
+    return "ПК-клуб"
+end
+
 -- backward compat
 function SaveManager:deleteSave()
     love.filesystem.remove("save.dat")

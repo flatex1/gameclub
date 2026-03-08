@@ -196,11 +196,12 @@ end
 
 function ShopState:goNextDay()
     self.game:changeState("play", {
-        slotId = self.slotId,
-        day = self.day + 1,
+        slotId         = self.slotId,
+        day            = self.day + 1,
         economyManager = self.economyManager,
         upgradeManager = self.upgradeManager,
-        context = self.context,
+        context        = self.context,
+        clubName       = self.context.clubName,
     })
 end
 

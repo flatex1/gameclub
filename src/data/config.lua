@@ -49,9 +49,9 @@ return {
     },
 
     difficulty = {
-        base_task_interval    = 15,
-        interval_multiplier   = 0.85,
-        min_task_interval     = 4,
+        base_task_interval    = 25,
+        interval_multiplier   = 0.92,
+        min_task_interval     = 8,
         base_task_timer       = 60,
         timer_multiplier      = 0.9,
         min_task_timer        = 15,

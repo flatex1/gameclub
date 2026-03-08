@@ -39,6 +39,9 @@ function PlayState:enter(params)
     self.terminal.onCommand = function(cmd) self:handleCommand(cmd) end
 
     self.slotId = params.slotId
+    self.clubName = params.clubName
+        or (self.saveManager and self.slotId and self.saveManager:getSlotName(self.slotId))
+        or "ПК-клуб"
 
     self.clubManager = ClubManager()
     self.taskManager = TaskManager(self.clubManager)
@@ -63,6 +66,7 @@ function PlayState:enter(params)
     end
 
     self.context = params.context or {}
+    self.context.clubName = self.clubName
     self.context.clubManager = self.clubManager
     self.context.taskManager = self.taskManager
     self.context.dayManager = self.dayManager
@@ -99,7 +103,7 @@ function PlayState:enter(params)
 
     local hudH = Config.layout.hud_height
     local clubH = Config.layout.club_height
-    self.clubView = ClubView(0, hudH, Config.window.width, clubH, self.clubManager)
+    self.clubView = ClubView(0, hudH, Config.window.width, clubH, self.clubManager, self.taskManager, self.clubName)
 
     local day = params.day or 1
     self.dayManager:setDay(day)
@@ -475,6 +479,7 @@ function PlayState:update(dt)
         time       = self.dayManager:getFormattedTime(),
         money      = self.economyManager.money,
         reputation = self.economyManager.reputation,
+        clubName   = self.clubName,
     })
 end
 
